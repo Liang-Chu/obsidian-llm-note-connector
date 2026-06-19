@@ -1,0 +1,11 @@
+node_modules/
+main.js
+*.js.map
+dist/
+*.log
+.DS_Store
+.idea/
+.vscode/
+data.json
+*.local.json
+.env
