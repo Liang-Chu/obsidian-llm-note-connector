@@ -1,0 +1,33 @@
+name: Release
+
+# On every push to main: build, and publish a GitHub Release ONLY when the version
+# in manifest.json is one that doesn't have a release yet. So your flow is simply:
+# bump "version" in manifest.json → git push → a new release appears → BRAT updates.
+on:
+  push:
+    branches: ["main"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - run: npm ci
+      - run: npm run build
+      - name: Publish release if the manifest version is new
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          VERSION="$(node -p "require('./manifest.json').version")"
+          if gh release view "$VERSION" >/dev/null 2>&1; then
+            echo "Release $VERSION already exists — nothing to publish."
+          else
+            echo "Publishing release $VERSION"
+            gh release create "$VERSION" main.js manifest.json --title "$VERSION" --generate-notes
+          fi

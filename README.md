@@ -52,15 +52,16 @@ and HTTP sit behind two small ports (`Transport`, `VaultIO`) that tests replace 
 
 ## Releasing
 
-Bump `version` in `manifest.json` (+ add it to `versions.json`), build, and publish a release
-with the two files BRAT consumes:
+Automated via [`.github/workflows/release.yml`](.github/workflows/release.yml): bump `version` in
+`manifest.json` (and add it to `versions.json`), commit, and push to `main`. CI builds and
+publishes a GitHub Release for the new version — which BRAT then auto-updates from.
 
 ```bash
-npm run build
-gh release create 0.1.1 main.js manifest.json --title 0.1.1 --generate-notes
+# edit manifest.json: "version": "0.1.1"
+git commit -am "Release 0.1.1" && git push
 ```
 
-(A CI/release GitHub Action can be added once the publishing token has the `workflow` scope.)
+Pushing without changing the version is a no-op (the release for that version already exists).
 
 ## License
 
