@@ -1,7 +1,7 @@
 {
   "id": "llm-note-obs-connector",
   "name": "LLM Note Graph Connector",
-  "version": "0.1.0",
+  "version": "0.1.2",
   "minAppVersion": "1.5.0",
   "description": "Read-only: projects your llm-note knowledge graph (entities + relationships) into this vault as linked markdown notes, kept current via the backend's change feed.",
   "author": "Liang-Chu",

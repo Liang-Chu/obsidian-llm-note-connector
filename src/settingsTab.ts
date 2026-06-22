@@ -117,6 +117,7 @@ export class LlmGraphSettingTab extends PluginSettingTab {
     let username = "";
     let password = "";
     let deviceName = defaultDeviceName();
+    let totpCode = "";
 
     new Setting(containerEl).setName("Sign in").setDesc("Use the same username/password as the management portal.").setHeading();
 
@@ -127,6 +128,19 @@ export class LlmGraphSettingTab extends PluginSettingTab {
       t.setPlaceholder("password").onChange((v) => (password = v));
       t.inputEl.type = "password";
     });
+
+    // 2FA code (ADR 0029). Required only when two-factor is enabled on the server;
+    // we surface it as required if GET /api/auth/config says so, but always accept it.
+    const totpSetting = new Setting(containerEl)
+      .setName("2FA code")
+      .setDesc("Only if two-factor auth is enabled on your server (a 6-digit code, or a backup code). Leave blank otherwise.")
+      .addText((t) => t.setPlaceholder("123456").onChange((v) => (totpCode = v.trim())));
+    if (this.plugin.settings.baseUrl) {
+      this.plugin.client.getAuthConfig().then((cfg) => {
+        if (cfg?.totp_enabled) totpSetting.setDesc("⚠️ This server requires a two-factor code (6-digit, or a backup code).");
+      });
+    }
+
     new Setting(containerEl)
       .setName("Device name")
       .setDesc("Shown in the portal's session list, so you can recognise and revoke it.")
@@ -141,7 +155,7 @@ export class LlmGraphSettingTab extends PluginSettingTab {
           if (!username || !password) return new Notice("Enter username and password.");
           b.setDisabled(true).setButtonText("Signing in…");
           try {
-            await this.plugin.login(username, password, deviceName || defaultDeviceName());
+            await this.plugin.login(username, password, deviceName || defaultDeviceName(), totpCode);
             new Notice("LLM Graph: signed in.");
             this.display();
           } catch (e) {
@@ -155,7 +169,8 @@ export class LlmGraphSettingTab extends PluginSettingTab {
 
 function friendlyAuthError(e: unknown): string {
   const status = (e as { status?: number })?.status;
-  if (status === 401) return "wrong username or password.";
+  // 401 is a single, factor-agnostic failure (ADR 0029): bad password OR bad/missing 2FA code.
+  if (status === 401) return "check your username, password, and (if enabled) 2FA code.";
   if (status === 409) return "the server has no login configured yet — set it in the portal first.";
   if (status === 429) return "too many attempts — wait ~15 minutes.";
   return (e as Error)?.message ?? String(e);

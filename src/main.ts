@@ -116,8 +116,8 @@ export default class LlmGraphPlugin extends Plugin {
 
   // ── auth actions (called from the settings tab) ─────────────────────────────
 
-  async login(username: string, password: string, deviceName: string): Promise<void> {
-    const res = await this.client.login(username, password, deviceName);
+  async login(username: string, password: string, deviceName: string, totpCode = ""): Promise<void> {
+    const res = await this.client.login(username, password, deviceName, totpCode);
     this.settings.token = res.token;
     this.settings.deviceId = res.device_id;
     this.settings.deviceName = res.name || deviceName;

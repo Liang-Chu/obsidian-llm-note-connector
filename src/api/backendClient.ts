@@ -1,5 +1,5 @@
 import type {
-  Entity, Edge, AttributeSchema, LoginResponse, SyncChangesResponse,
+  Entity, Edge, AttributeSchema, LoginResponse, SyncChangesResponse, AuthConfig,
 } from "../types";
 import { ApiError, type Transport, type TransportRequest } from "./transport";
 
@@ -29,10 +29,20 @@ export class BackendClient implements BackendApi {
 
   // ── auth ──────────────────────────────────────────────────────────────────
 
-  async login(username: string, password: string, deviceName: string): Promise<LoginResponse> {
+  /** Public login config (unauthenticated). Tells us whether 2FA is required. */
+  async getAuthConfig(): Promise<AuthConfig | null> {
+    try {
+      return (await this.call("/api/auth/config", { noAuth: true })) as AuthConfig;
+    } catch {
+      return null; // older backend without this endpoint → treat 2FA as off
+    }
+  }
+
+  async login(username: string, password: string, deviceName: string, totpCode = ""): Promise<LoginResponse> {
     const res = await this.call("/api/auth/login", {
       method: "POST",
-      body: { username, password, device_name: deviceName, platform: "obsidian" },
+      // `totp_code` is "" when 2FA is off, the 6-digit code (or a backup code) when on (ADR 0029).
+      body: { username, password, totp_code: totpCode, device_name: deviceName, platform: "obsidian" },
       noAuth: true,
     });
     return res as LoginResponse;

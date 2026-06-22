@@ -86,6 +86,14 @@ export interface LoginResponse {
   platform?: string;
 }
 
+/** Public, unauthenticated login config (GET /api/auth/config, ADR 0029).
+ *  Lets the client know whether to require a 2FA code before signing in. */
+export interface AuthConfig {
+  credentials_set?: boolean;
+  totp_enabled?: boolean;
+  auth_enabled?: boolean;
+}
+
 // ── Plugin settings & persisted state ──────────────────────────────────────
 
 export interface Settings {

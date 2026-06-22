@@ -14,13 +14,28 @@ describe("BackendClient", () => {
     expect(t.calls[0].headers?.["Authorization"]).toBe("Bearer secret");
   });
 
-  it("does NOT send auth on login, and posts the right body", async () => {
+  it("does NOT send auth on login, and posts the right body (totp empty by default)", async () => {
     const t = new FakeTransport(() => ok({ device_id: "d", token: "newtok", name: "Obsidian" }));
     const res = await new BackendClient(t, auth("ignored")).login("u", "p", "Obsidian – Mac");
     expect(t.calls[0].headers?.["Authorization"]).toBeUndefined();
     expect(t.calls[0].url).toBe("http://localhost:8000/api/auth/login");
-    expect(JSON.parse(t.calls[0].body!)).toEqual({ username: "u", password: "p", device_name: "Obsidian – Mac", platform: "obsidian" });
+    expect(JSON.parse(t.calls[0].body!)).toEqual({ username: "u", password: "p", totp_code: "", device_name: "Obsidian – Mac", platform: "obsidian" });
     expect(res.token).toBe("newtok");
+  });
+
+  it("includes the 2FA code in the login body when given", async () => {
+    const t = new FakeTransport(() => ok({ device_id: "d", token: "tok", name: "x" }));
+    await new BackendClient(t, auth()).login("u", "p", "Dev", "123456");
+    expect(JSON.parse(t.calls[0].body!).totp_code).toBe("123456");
+  });
+
+  it("reads auth config (unauthenticated), and tolerates older backends", async () => {
+    const t = new FakeTransport(() => ok({ credentials_set: true, totp_enabled: true, auth_enabled: true }));
+    const cfg = await new BackendClient(t, auth()).getAuthConfig();
+    expect(cfg?.totp_enabled).toBe(true);
+    expect(t.calls[0].headers?.["Authorization"]).toBeUndefined(); // no auth
+    const t2 = new FakeTransport(() => err(404));
+    expect(await new BackendClient(t2, auth()).getAuthConfig()).toBeNull();
   });
 
   it("pages through all entities", async () => {
